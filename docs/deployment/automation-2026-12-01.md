@@ -152,3 +152,17 @@ available but not needed. No mainnet transaction was sent, and the retired addre
    this run, but the proxy export should be treated as optional and probed before use.
 3. After this run no automation report exists for gap days (next expected file:
    `automation-2026-12-02.md`).
+
+## Push verification
+
+```
+$ git push origin main
+To https://github.com/chenhynju/w07-chain-observatory.git
+   22df1dd..8f68d9d  main -> main
+
+$ git ls-remote origin refs/heads/main
+8f68d9d84c03dbc28c9cb29c8b2cf8cbd366a1f3	refs/heads/main
+```
+
+This report commit is `8f68d9d` (`8f68d9d84c03dbc28c9cb29c8b2cf8cbd366a1f3`), the commit verified on the remote above. This
+follow-up section is committed separately as the usual "record verified push outcome" step.
