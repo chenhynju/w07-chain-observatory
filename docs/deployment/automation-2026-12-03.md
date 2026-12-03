@@ -170,3 +170,31 @@ available but not needed. No mainnet transaction was sent, and the retired addre
 3. The deployer balance drift on Base Sepolia (~0.0010019 ETH since 2026-12-01) is unexplained
    because explorer APIs are unreachable; re-check when an explorer or an archive RPC is available.
 4. No automation report exists for the gap day `2026-12-02`.
+
+## Push verification
+
+The Windows trampoline was attempted first, as the runbook prefers, but the repository's
+`pre-push` hook lives at a WSL-absolute path and cannot execute from the Windows git binary:
+
+```
+$ git -C \\wsl.localhost\Ubuntu-24.04\home\chenhy\workspace\web3-portfolio\w07-chain-observatory \
+    -c core.filemode=false -c core.autocrlf=false push origin main
+sh: /home/chenhy/workspace/web3-portfolio/portfolio-ops/hooks/pre-push: No such file or directory
+error: failed to push some refs to 'https://github.com/chenhynju/w07-chain-observatory.git'
+```
+
+The push was then performed from the canonical WSL checkout, with the hook running unchanged:
+
+```
+$ cd ~/workspace/web3-portfolio/w07-chain-observatory
+$ git push origin main
+To https://github.com/chenhynju/w07-chain-observatory.git
+   6e097a5..2763a69  main -> main
+
+$ git ls-remote origin refs/heads/main
+2763a694bf8b2af76645d9f2dc818966053a615e	refs/heads/main
+```
+
+The report commit is `2763a69` (`2763a694bf8b2af76645d9f2dc818966053a615e`), verified on the remote
+above. This follow-up section is committed separately as the usual "record verified push outcome"
+step.
