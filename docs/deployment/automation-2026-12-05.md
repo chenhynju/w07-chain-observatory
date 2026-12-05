@@ -163,3 +163,31 @@ No mainnet transaction was sent, and the retired address
 4. No automation report exists for the gap days `2026-12-02` and `2026-12-04`.
 5. The two untracked paths (`README.zh-CN.md`, `evidence/closeout-20261114/`) remain uncommitted;
    decide whether they belong in the archived tree.
+
+## Push verification
+
+The Windows trampoline was attempted first, as the runbook prefers, but the repository's
+`pre-push` hook lives at a WSL-absolute path and cannot execute from the Windows git binary:
+
+```
+$ git -C \\wsl.localhost\Ubuntu-24.04\home\chenhy\workspace\web3-portfolio\w07-chain-observatory \
+    -c core.filemode=false -c core.autocrlf=false push origin main
+sh: /home/chenhy/workspace/web3-portfolio/portfolio-ops/hooks/pre-push: No such file or directory
+error: failed to push some refs to 'https://github.com/chenhynju/w07-chain-observatory.git'
+```
+
+The push was then performed from the canonical WSL checkout, with the hook running unchanged:
+
+```
+$ cd ~/workspace/web3-portfolio/w07-chain-observatory
+$ git push origin main
+To https://github.com/chenhynju/w07-chain-observatory.git
+   b35c1f2..88e2cba  main -> main
+
+$ git ls-remote origin refs/heads/main
+88e2cba164f84d31369ffc0e8fed23d41259689d	refs/heads/main
+```
+
+The report commit is `88e2cba` (`88e2cba164f84d31369ffc0e8fed23d41259689d`), verified on the remote
+above. This follow-up section is committed separately as the usual "record verified push outcome"
+step.
