@@ -1,6 +1,6 @@
 # Daily automation run — 2026-12-05
 
-Run window: `2026-12-05T03:40Z` – `2026-12-05T04:10Z`
+Run window: `2026-12-05T03:40Z` – `2026-12-05T03:52Z`
 Repository HEAD at start: `b35c1f2` (`b35c1f2bf2185bea18723a60f4019a26fa9f50a8`, local `main`)
 Remote `main` at start: `b35c1f2` (in sync; no fetch/merge needed)
 Working tree at start: only the two pre-existing untracked paths (`README.zh-CN.md`,
@@ -114,7 +114,9 @@ $ grep -o '<title>[^<]*</title>' /tmp/v6382.html | head -1
 <title>W07 Chain Observatory</title>
 ```
 
-No deployment was triggered; the page is the current GitHub-driven production build.
+This probe ran before the report push. After the push, the Vercel Git integration rebuilt the
+production deployment; the URL was re-probed at `2026-12-05T03:50Z` and still returned HTTP 200,
+24,351 bytes, with `84532` and the pair address present.
 
 ## 4. Testnet fixtures — PASS
 
