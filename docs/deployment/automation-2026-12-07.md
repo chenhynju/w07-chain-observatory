@@ -139,5 +139,29 @@ No mainnet transaction was sent, and the retired address
 
 ## Push verification
 
-The report commit is created on `main` in the canonical WSL checkout and pushed with the repository
-hook running unchanged (no `--no-verify`). Exact SHAs are recorded after the push completes.
+The Windows trampoline was attempted first, as the runbook prefers, but the repository's `pre-push`
+hook lives at a path that does not exist for the Windows git binary:
+
+```
+$ git -C \\wsl.localhost\Ubuntu-24.04\home\chenhy\workspace\web3-portfolio\w07-chain-observatory \
+    -c core.filemode=false -c core.autocrlf=false push origin main
+sh: /home/chenhy/workspace/web3-portfolio/portfolio-ops/hooks/pre-push: No such file or directory
+error: failed to push some refs to 'https://github.com/chenhynju/w07-chain-observatory.git'
+```
+
+The push was then performed from the canonical WSL checkout, with the hook running unchanged:
+
+```
+$ git -C ~/workspace/web3-portfolio/w07-chain-observatory push origin main
+To https://github.com/chenhynju/w07-chain-observatory.git
+   e5f652f..2435bd5  main -> main
+
+$ git -C ~/workspace/web3-portfolio/w07-chain-observatory ls-remote origin refs/heads/main
+2435bd5b3f1698815f9b044e1f98c3332378a1fb	refs/heads/main
+```
+
+The report commit is `2435bd5` (`2435bd5b3f1698815f9b044e1f98c3332378a1fb`), verified on the
+remote above. The Vercel production page was re-probed after the push at `2026-12-07T00:07:51Z`:
+HTTP 200, 24,351 bytes, `X-Vercel-Cache: MISS`, with `84532` and the pair address still present
+(2 matches each). This follow-up section is committed separately as the usual "record verified push
+outcome" step.
