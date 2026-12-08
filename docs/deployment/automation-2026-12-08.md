@@ -136,3 +136,32 @@ No mainnet transaction was sent, and the retired address
    `D:\appspace\w07_server_probe.py` only when infrastructure access is required.
 4. The two untracked paths (`README.zh-CN.md`, `evidence/closeout-20261114/`) remain uncommitted;
    decide whether they belong in the archived tree.
+
+## Push verification
+
+The Windows trampoline was attempted first, as the runbook prefers, but the repository's `pre-push`
+hook lives at a path that does not exist for the Windows git binary:
+
+```
+$ git -C \\wsl.localhost\Ubuntu-24.04\home\chenhy\workspace\web3-portfolio\w07-chain-observatory \
+    -c core.filemode=false -c core.autocrlf=false push origin main
+sh: /home/chenhy/workspace/web3-portfolio/portfolio-ops/hooks/pre-push: No such file or directory
+error: failed to push some refs to 'https://github.com/chenhynju/w07-chain-observatory.git'
+```
+
+The push was then performed from the canonical WSL checkout, with the hook running unchanged:
+
+```
+$ git -C ~/workspace/web3-portfolio/w07-chain-observatory push origin main
+To https://github.com/chenhynju/w07-chain-observatory.git
+   421cb7e..19e6994  main -> main
+
+$ git -C ~/workspace/web3-portfolio/w07-chain-observatory ls-remote origin refs/heads/main
+19e6994f8ea02b0682d02f03ab1c7db7de31c03e	refs/heads/main
+```
+
+The report commit is `19e6994` (`19e6994f8ea02b0682d02f03ab1c7db7de31c03e`), verified on the
+remote above. The Vercel production page was re-probed after the push at `2026-12-08T00:08:02Z`:
+HTTP 200, 24,351 bytes, `x-vercel-cache: MISS`, with `84532` and the pair address still present
+(2 matches each). This follow-up section is committed separately as the usual "record verified push
+outcome" step.
