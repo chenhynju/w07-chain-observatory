@@ -163,3 +163,23 @@ at a WSL path that the Windows git binary cannot execute (observed on 2026-12-08
 
 The exact pushed SHA, remote re-read and post-push Vercel probe are appended below in a follow-up
 commit, as in previous runs.
+
+## Push verification (completed)
+
+```
+$ git -C ~/workspace/web3-portfolio/w07-chain-observatory push origin main
+To https://github.com/chenhynju/w07-chain-observatory.git
+   f6779c3..dc5c39c  main -> main
+
+$ git ls-remote origin refs/heads/main
+dc5c39cea4805db8b31915ff4259b27afd5622cc	refs/heads/main
+```
+
+The report commit is `dc5c39c` (`dc5c39cea4805db8b31915ff4259b27afd5622cc`), verified on the remote
+above. The file mode was corrected to `100644` (the copy out of the Windows temp path initially
+landed as `100755`) before the amended commit was pushed.
+
+Post-push Vercel probe at `2026-12-13T01:08:37Z`: HTTP/2 200, 24,351 bytes,
+`x-vercel-cache: MISS`, `age: 0`, with `84532` and
+`0x3d47126774E5B1E10d4Bf2093A52A1F0b2C6044F` present (2 matches each).
+This follow-up section is committed separately as the usual "record verified push outcome" step.
