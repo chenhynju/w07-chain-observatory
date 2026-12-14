@@ -164,9 +164,10 @@ records match the live chains, so nothing was redeployed. RPC endpoints were
 | Base Sepolia (84532) | `0x3d47126774E5B1E10d4Bf2093A52A1F0b2C6044F` | 55659119 | `0x5ef93f92db959be2146c34b71f12f34d4dc16fb53e8e99e8ab188f501200d692` | 9,163 hex chars, `0x60806040523480156100…` | 26,671,609,333,828,371 wei ≈ 0.0266716 ETH | 50 |
 | Ethereum Sepolia (11155111) | `0x4A9c4C103EC26ED88528A9c8DAf032BEdB854999` | 12083600 | `0x5b67c56b5c6789ea6bc3b5e007f9e4171d8fa1a4314d7aca8692c5c9d2a0f05a` | 9,163 hex chars, `0x60806040523480156100…` | 98,339,098,586,003,849 wei ≈ 0.0983391 ETH | 7 |
 
-Both balances, both nonces and the runtime code hash prefix are byte-identical to the 2026-12-13
-record, confirming that no transaction has been sent from the deployer since then. Synthetic event
-transactions (already on chain, unchanged):
+Both balances and both nonces are byte-identical to the 2026-12-13 record, confirming that no
+transaction has been sent from the deployer since then, and both pair addresses still return runtime
+code with the previously recorded `0x6080604052…` prefix. Synthetic event transactions (already on
+chain, unchanged):
 
 - Base Sepolia: `mint` `0x8093cf5225e60b133b5f218825dc3530de5990d0254f0ee040ff2a6aa9ae3bd3` (block 55659138),
   `swapWithPostSync` `0xa36fcfedf03203196eb9c6e9dc7e988f8f853107ac42365707806cc6785ff5a4` (block 55659158).
