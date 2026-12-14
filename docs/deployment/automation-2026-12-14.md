@@ -208,3 +208,24 @@ and file modes stay consistent with the rest of the tree.
 
 The exact pushed SHA, remote re-read and post-push Vercel probe are appended below in a follow-up
 commit, as in previous runs.
+
+## Push verification (completed)
+
+```
+$ git -C ~/workspace/web3-portfolio/w07-chain-observatory push origin main
+To https://github.com/chenhynju/w07-chain-observatory.git
+   b577c2f..35f6dcf  main -> main
+
+$ git ls-remote origin refs/heads/main
+35f6dcfd4ff0bfc67d90dea3f25a6200c1e2772d	refs/heads/main
+
+$ git ls-files -s docs/deployment/automation-2026-12-14.md
+100644 93fd9d66094e146f252b12892143d1d15eca24f6 0	docs/deployment/automation-2026-12-14.md
+```
+
+The report commit is `35f6dcf` (`35f6dcfd4ff0bfc67d90dea3f25a6200c1e2772d`), mode `100644`, verified
+on the remote above.
+
+Post-push Vercel probe at `2026-12-14T00:13:22Z`: HTTP/2 200, 24,351 bytes, `84532` present twice and
+`0x3d47126774E5B1E10d4Bf2093A52A1F0b2C6044F` present twice. This follow-up section is committed
+separately as the usual "record verified push outcome" step.
