@@ -230,4 +230,44 @@ appended below in a follow-up commit, as in previous runs.
 
 ## Push verification (completed)
 
-_Pending — filled in after the push._
+```
+$ git -c core.filemode=false -c core.autocrlf=false push origin main
+To https://github.com/chenhynju/w07-chain-observatory.git
+   23578ac..ae428ec  main -> main
+
+$ git ls-remote origin refs/heads/main
+ae428ecc374a753a34fdb82038eece1b98c66e92	refs/heads/main
+
+$ git ls-files -s docs/deployment/automation-2026-12-19.md
+100644 adb7f00eb1816f59ab8c236ac4130720c619eb0c 0	docs/deployment/automation-2026-12-19.md
+```
+
+The report commit is `ae428ec` (`ae428ecc374a753a34fdb82038eece1b98c66e92`), mode `100644`, verified on
+the remote above. The Windows mirror path was not used for the write: the canonical checkout is the
+WSL one, and the push carried `-c core.filemode=false -c core.autocrlf=false`.
+
+Post-push Vercel probes at `2026-12-19T00:11Z`, two requests with distinct `X-Vercel-Id` values, so
+neither is a cached response:
+
+```
+HTTP/1.1 200 OK
+Date: Sat, 19 Dec 2026 00:11:11 GMT
+Age: 0
+Server: Vercel
+X-Vercel-Cache: MISS
+X-Vercel-Id: iad1::iad1::lm6wc-1797639071751-909360c7fb01
+```
+
+Post-push content re-read through the external relay (`?probe=ae428ec` to defeat any edge copy),
+15,970 characters:
+
+```
+count[84532]=2
+count[0x3d47126774E5B1E10d4Bf2093A52A1F0b2C6044F]=1
+count[<title>W07 Chain Observatory</title>]=1
+```
+
+The three-node `200 (OK)` table in §3 was captured before the push; check-host.net serves its result
+page for a repeated identical request, so the post-push status above is taken from a direct header
+probe instead of re-reading that table. No application code changed in this run, so the page content
+is expected to be identical apart from the build id.
