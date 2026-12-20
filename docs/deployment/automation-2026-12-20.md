@@ -238,3 +238,45 @@ this report and the Chinese README. They are committed and pushed from the canon
 which is where `AGENTS.md` §18 requires source edits, commits and pushes to originate; the Windows
 mirror is read-only review material. The exact pushed SHA, remote re-read and post-push Vercel probe
 are appended below in a follow-up commit, as in previous runs.
+
+## Push verification (completed)
+
+```
+$ git -c core.filemode=false -c core.autocrlf=false push origin main
+To https://github.com/chenhynju/w07-chain-observatory.git
+   b180a6a..fa26a47  main -> main
+
+$ git ls-remote origin refs/heads/main
+fa26a47ecd6e23ebeef1798f9113a3c254dab2b4	refs/heads/main
+
+$ git rev-parse HEAD
+fa26a47ecd6e23ebeef1798f9113a3c254dab2b4
+
+$ git ls-files -s README.zh-CN.md docs/deployment/automation-2026-12-20.md
+100644 8c0a1c67f4c1db22a50988460f174f63283eb8c0 0	README.zh-CN.md
+100644 b99ec321d555015b3d7974c9f9566acf750c6a47 0	docs/deployment/automation-2026-12-20.md
+```
+
+Commits pushed: `48e8984` (`docs: add Chinese project README`) and `fa26a47`
+(`docs(deployment): record 2026-12-20 automation run`), mode `100644`, verified on the remote above.
+No `evidence/closeout-20261114/` path was added.
+
+Post-push Vercel probe at `2026-12-20T00:13:30Z`, cache `MISS` with a fresh `X-Vercel-Id`, so it is not
+a cached response:
+
+```
+HTTP/2 200
+age: 0
+date: Sun, 20 Dec 2026 00:13:30 GMT
+server: Vercel
+x-vercel-cache: MISS
+x-vercel-id: sfo1::iad1::m2rht-1797725610550-9bc40885fdd1
+24397 bytes
+
+count[84532]=1
+count[0x3d47126774E5B1E10d4Bf2093A52A1F0b2C6044F]=1
+count[<title>W07 Chain Observatory</title>]=1
+```
+
+This run changed only documentation, so the served page is byte-similar to the pre-push probe
+(24,399 → 24,397 characters, differing only by the request-scoped payload).
