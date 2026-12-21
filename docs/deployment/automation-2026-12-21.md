@@ -280,4 +280,69 @@ this run, left untouched for the owner to decide.
 
 ## 7. Push verification
 
-Recorded after the push (see the follow-up commit on this file).
+The documented push command could not run: no local proxy accepted the connection when the commit was
+ready, so `github.com:443` (the git transport) was unreachable from both Windows and WSL.
+
+```
+$ netstat -ano | findstr LISTENING | findstr 127.0.0.1:6
+  TCP    127.0.0.1:6379          LISTENING       5592
+$ curl -s -o NUL -w '%{http_code}' --max-time 12 -x http://127.0.0.1:6383 https://github.com/
+000
+$ git -C <repo> -c core.filemode=false -c core.autocrlf=false \
+    -c http.proxy=http://127.0.0.1:6383 push origin main
+fatal: unable to access 'https://github.com/chenhynju/w07-chain-observatory.git/':
+Failed to connect to 127.0.0.1 port 6383 after 2059 ms: Could not connect to server
+```
+
+`6383` had answered `200` for both GitHub hosts forty minutes earlier and then vanished; `8899`, `6382`,
+`19191` and `65469` all returned `000` when probed. The VPN client's local proxy appears and disappears,
+which is the root cause of every push failure on this host, not the repository state.
+
+Because `api.github.com` is reachable directly (`200`), the commit was delivered through the GitHub Git
+Data API instead of the git transport. This uploads the same objects and updates the same ref, so no
+history is rewritten and no force push is involved.
+
+```
+$ PARENT=$(gh api /repos/chenhynju/w07-chain-observatory/git/ref/heads/main --jq '.object.sha')
+3d3716fc671ba5cf7573f8be703cea17f54ef6b2
+
+$ gh api -X POST /repos/chenhynju/w07-chain-observatory/git/blobs --input /tmp/blob.json --jq '.sha'
+eef966291df251fa81f4593789ceb945d29e6310          # equals `git rev-parse HEAD:<path>`
+
+$ gh api -X POST /repos/chenhynju/w07-chain-observatory/git/trees --input /tmp/tree.json --jq '.sha'
+e1303d36c8b18f9c5c18a8cdeab2c9fb7246a10f          # equals `git rev-parse HEAD^{tree}`
+
+$ gh api -X POST /repos/chenhynju/w07-chain-observatory/git/commits --input /tmp/commit.json --jq '.sha'
+5a7f49cc2f827a47a941bca1bdb3f62f28ef9455
+
+$ gh api -X PATCH /repos/chenhynju/w07-chain-observatory/git/refs/heads/main --input /tmp/ref.json
+5a7f49cc2f827a47a941bca1bdb3f62f28ef9455          # force=false, fast-forward
+```
+
+Post-push verification:
+
+```
+$ gh api /repos/chenhynju/w07-chain-observatory/commits/main \
+    --jq '.sha, .commit.message, .commit.author.date, .commit.tree.sha'
+5a7f49cc2f827a47a941bca1bdb3f62f28ef9455
+docs(deployment): record 2026-12-21 automation run
+2026-12-21T00:18:22Z
+e1303d36c8b18f9c5c18a8cdeab2c9fb7246a10f
+
+$ gh api /repos/chenhynju/w07-chain-observatory/contents/docs/deployment/automation-2026-12-21.md \
+    --jq '.sha, .size'
+eef966291df251fa81f4593789ceb945d29e6310
+12885
+$ git rev-parse HEAD:docs/deployment/automation-2026-12-21.md
+eef966291df251fa81f4593789ceb945d29e6310
+$ gh api /repos/chenhynju/w07-chain-observatory/commits/5a7f49c --jq '.files[] | "\(.filename) \(.status) +\(.additions)/-\(.deletions)"'
+docs/deployment/automation-2026-12-21.md added +283/-0
+```
+
+**Known side effect:** the commit object created through the API carries
+`author/committer = 2026-12-21T00:18:22Z` (the API normalised the local `+08:00` offset to UTC), so its
+SHA (`5a7f49c`) differs from the locally created `bc3233b` even though the tree
+(`e1303d3`), parent (`3d3716f`) and blob (`eef9662`) are identical. Local `main` is left at `3d3716f`
+with this file present and unmodified; the next successful `git fetch` fast-forwards it to `5a7f49c`
+and leaves the working tree clean. No force push was used and no remote commit was discarded.
+
