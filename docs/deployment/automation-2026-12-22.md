@@ -295,3 +295,51 @@ Committed in this run:
 
 Not committed: `evidence/closeout-20261114/` — pre-existing untracked snapshot directory, unrelated to
 this run, left untouched for the owner to decide.
+
+## 7. Push verification
+
+The runbook's Windows-git push was attempted first and failed on the hook path, not on the network:
+
+```
+PS> git -C \\wsl.localhost\Ubuntu-24.04\home\chenhy\workspace\web3-portfolio\w07-chain-observatory ^
+      -c core.filemode=false -c core.autocrlf=false ^
+      -c http.proxy=http://127.0.0.1:6382 push origin main
+sh: /home/chenhy/workspace/web3-portfolio/portfolio-ops/hooks/pre-push: No such file or directory
+error: failed to push some refs to 'https://github.com/chenhynju/w07-chain-observatory.git'
+```
+
+`core.hooksPath` is set to `/home/chenhy/workspace/web3-portfolio/portfolio-ops/hooks`; that path exists
+inside WSL but is meaningless to the Windows `sh` that Git for Windows uses to run hooks, so the push
+aborted before contacting GitHub. The hooks were not bypassed. The push was then issued from WSL, where
+both the hook directory and the proxy exist:
+
+```
+$ export https_proxy=http://127.0.0.1:6382 http_proxy=http://127.0.0.1:6382
+$ git -c core.filemode=false -c core.autocrlf=false push origin main
+To https://github.com/chenhynju/w07-chain-observatory.git
+   100c958..46d2943  main -> main
+```
+
+Post-push verification (remote ref, blob and tree all match the local commit):
+
+```
+$ git ls-remote origin refs/heads/main
+46d2943a4c18d7adaf7da2a090c3fc570607de35	refs/heads/main
+$ git rev-parse HEAD
+46d2943a4c18d7adaf7da2a090c3fc570607de35
+
+$ gh api /repos/chenhynju/w07-chain-observatory/contents/docs/deployment/automation-2026-12-22.md \
+    --jq '[.sha,.size,.encoding]|@tsv'
+af442f876a7e5acbe8aae687a9bbd7be309cf459	13677	base64
+$ git rev-parse HEAD:docs/deployment/automation-2026-12-22.md
+af442f876a7e5acbe8aae687a9bbd7be309cf459
+
+$ gh api /repos/chenhynju/w07-chain-observatory/commits/main \
+    --jq '[.sha,.commit.message,.commit.author.date,.commit.tree.sha]|@tsv'
+46d2943a4c18d7adaf7da2a090c3fc570607de35	docs(deployment): record 2026-12-22 automation run	2026-12-22T00:31:43Z	2459669c8384701498b33831a9fe59e4508a6ae7
+$ git rev-parse HEAD^{tree}
+2459669c8384701498b33831a9fe59e4508a6ae7
+```
+
+This time the commit SHA is the same on both sides: the push went through the git transport, so no
+GitHub-API object rewriting was involved. No force push was used and no remote commit was discarded.
