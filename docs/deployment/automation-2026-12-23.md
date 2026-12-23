@@ -294,3 +294,53 @@ Committed in this run:
 
 Not committed: `evidence/closeout-20261114/` — pre-existing untracked snapshot directory, unrelated to
 this run, left untouched for the owner to decide.
+
+## 7. Push verification
+
+The runbook's Windows-git push was attempted first and failed on the hook path, not on the network — the
+same failure mode as 2026-12-22:
+
+```
+PS> git -C \\wsl.localhost\Ubuntu-24.04\home\chenhy\workspace\web3-portfolio\w07-chain-observatory ^
+      -c core.filemode=false -c core.autocrlf=false ^
+      -c http.proxy=http://127.0.0.1:6382 push origin main
+sh: /home/chenhy/workspace/web3-portfolio/portfolio-ops/hooks/pre-push: No such file or directory
+error: failed to push some refs to 'https://github.com/chenhynju/w07-chain-observatory.git'
+```
+
+`core.hooksPath` is set to `/home/chenhy/workspace/web3-portfolio/portfolio-ops/hooks`; that path exists
+inside WSL but is meaningless to the Windows `sh` that Git for Windows uses to run hooks, so the push
+aborted before contacting GitHub. The hooks were not bypassed. The push was then issued from WSL, where
+both the hook directory and the proxy exist:
+
+```
+$ export https_proxy=http://127.0.0.1:6382 http_proxy=http://127.0.0.1:6382
+$ git -c core.filemode=false -c core.autocrlf=false push origin main
+To https://github.com/chenhynju/w07-chain-observatory.git
+   04239b5..f5afc29  main -> main
+```
+
+Post-push verification (remote ref, blob and tree all match the local commit):
+
+```
+$ git ls-remote origin refs/heads/main
+f5afc29f7a7f004985b39425dea56a27645527cd	refs/heads/main
+$ git rev-parse HEAD
+f5afc29f7a7f004985b39425dea56a27645527cd
+
+$ gh api /repos/chenhynju/w07-chain-observatory/contents/docs/deployment/automation-2026-12-23.md \
+    --jq '[.sha,.size,.encoding]|@tsv'
+b70ef505adb9bf53496072feff37ae17ffa40c65	13801	base64
+$ git rev-parse HEAD:docs/deployment/automation-2026-12-23.md
+b70ef505adb9bf53496072feff37ae17ffa40c65
+
+$ gh api /repos/chenhynju/w07-chain-observatory/commits/main \
+    --jq '[.sha,.commit.message,.commit.author.date,.commit.tree.sha]|@tsv'
+f5afc29f7a7f004985b39425dea56a27645527cd	docs(deployment): record 2026-12-23 automation run	2026-12-23T00:07:33Z	611bef2818e0a167f018cccd24731606ea306145
+$ git rev-parse HEAD^{tree}
+611bef2818e0a167f018cccd24731606ea306145
+```
+
+The commit SHA is the same on both sides: the push went through the git transport, so no GitHub-API object
+rewriting was involved. No force push was used and no remote commit was discarded. This push is
+documentation only, so the Vercel deployment served in section 4 is unchanged by it.
