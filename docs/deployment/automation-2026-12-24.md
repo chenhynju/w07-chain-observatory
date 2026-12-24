@@ -307,4 +307,57 @@ this run, left untouched for the owner to decide.
 
 ## 7. Push verification
 
-See the closing section appended after the push.
+The runbook's Windows-git push was attempted first and failed on the hook path, not on the network — the
+same failure mode as 2026-12-22 and 2026-12-23:
+
+```
+PS> git -C \\wsl.localhost\Ubuntu-24.04\home\chenhy\workspace\web3-portfolio\w07-chain-observatory ^
+      -c core.filemode=false -c core.autocrlf=false ^
+      -c http.proxy=http://127.0.0.1:6382 push origin main
+sh: /home/chenhy/workspace/web3-portfolio/portfolio-ops/hooks/pre-push: No such file or directory
+error: failed to push some refs to 'https://github.com/chenhynju/w07-chain-observatory.git'
+```
+
+`core.hooksPath` is set to `/home/chenhy/workspace/web3-portfolio/portfolio-ops/hooks`; that path exists
+inside WSL but is meaningless to the Windows `sh` that Git for Windows uses to run hooks, so the push
+aborted before contacting GitHub. The hooks were not bypassed. The push was then issued from WSL, where
+both the hook directory and the proxy exist:
+
+```
+$ export https_proxy=http://127.0.0.1:6382 http_proxy=http://127.0.0.1:6382
+$ git -c core.filemode=false -c core.autocrlf=false push origin main
+To https://github.com/chenhynju/w07-chain-observatory.git
+   96a8485..c3768a9  main -> main
+```
+
+One correction was made before the push: the report file was staged as mode `100755` because it was first
+written to a Windows temp path and copied in. `git update-index --chmod=-x` plus `git commit --amend`
+restored the `100644` mode used by the other deployment documents, which is why the commit is `c3768a9`
+and not the first local SHA.
+
+Post-push verification (remote ref, blob and tree all match the local commit):
+
+```
+$ git ls-remote origin refs/heads/main
+c3768a92eda2030fae38d2fe6985dc4b9be3bef9	refs/heads/main
+$ git rev-parse HEAD
+c3768a92eda2030fae38d2fe6985dc4b9be3bef9
+
+$ gh api /repos/chenhynju/w07-chain-observatory/contents/docs/deployment/automation-2026-12-24.md \
+    --jq '[.sha,.size,.encoding]|@tsv'
+eb4368e94aa1c5b05687c1b0d1c6a4ab74ef225f	14206	base64
+$ git rev-parse HEAD:docs/deployment/automation-2026-12-24.md
+eb4368e94aa1c5b05687c1b0d1c6a4ab74ef225f
+
+$ gh api /repos/chenhynju/w07-chain-observatory/commits/main \
+    --jq '[.sha,.commit.message,.commit.author.date,.commit.tree.sha]|@tsv'
+c3768a92eda2030fae38d2fe6985dc4b9be3bef9	docs(deployment): record 2026-12-24 automation run	2026-12-24T00:08:48Z	4f81e6683c9d7282c1bf9e16b7cd9c6c7c9af990
+$ git rev-parse HEAD^{tree}
+4f81e6683c9d7282c1bf9e16b7cd9c6c7c9af990
+```
+
+The commit SHA is the same on both sides: the push went through the git transport, so no GitHub-API object
+rewriting was involved. No force push was used and no remote commit was discarded. This push is
+documentation only, so the Vercel deployment served in section 4 is unchanged by it.
+This section documents the push of `c3768a9`; the commit that adds this section is pushed
+immediately afterwards and changes only this document.
