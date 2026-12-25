@@ -317,19 +317,72 @@ this run, left untouched for the owner to decide.
 
 ## 7. Push verification
 
-The runbook's Windows-git push was attempted first; as on 2026-12-22 through 2026-12-24 it fails on the
-hook path rather than on the network. `core.hooksPath` points at
+The runbook's Windows-git push was attempted first and failed twice, for two different reasons.
+
+First attempt, exactly as the runbook specifies (no proxy): the transport never reached GitHub —
+
+```
+PS> git -C \\wsl.localhost\Ubuntu-24.04\home\chenhy\workspace\web3-portfolio\w07-chain-observatory `
+      -c core.filemode=false -c core.autocrlf=false push origin main
+fatal: unable to access 'https://github.com/chenhynju/w07-chain-observatory.git/':
+       Recv failure: Connection was reset
+exit code 128
+```
+
+That is a new failure mode for this runbook step (2026-12-22 through 2026-12-24 failed on hooks, not on the
+network). The Windows side reaches GitHub only through the local proxy, so the attempt was repeated with it:
+
+```
+PS> git -C \\wsl.localhost\Ubuntu-24.04\home\chenhy\workspace\web3-portfolio\w07-chain-observatory `
+      -c core.filemode=false -c core.autocrlf=false `
+      -c http.proxy=http://127.0.0.1:6382 -c https.proxy=http://127.0.0.1:6382 push origin main
+sh: /home/chenhy/workspace/web3-portfolio/portfolio-ops/hooks/pre-push: No such file or directory
+error: failed to push some refs to 'https://github.com/chenhynju/w07-chain-observatory.git'
+exit code 1
+```
+
+With the proxy the connection succeeds and the failure moves to the hook path, the same mode as the
+previous three runs: `core.hooksPath` points at
 `/home/chenhy/workspace/web3-portfolio/portfolio-ops/hooks`, which exists inside WSL but is meaningless to
 the Windows `sh` that Git for Windows uses to run hooks, so the push aborts before contacting GitHub. The
-hooks were not bypassed. The push was then issued from WSL, where both the hook directory and the proxy
+hooks were **not** bypassed. The push was then issued from WSL, where both the hook directory and the proxy
 exist:
 
 ```
 $ export https_proxy=http://127.0.0.1:6382 http_proxy=http://127.0.0.1:6382
 $ git -c core.filemode=false -c core.autocrlf=false push origin main
 To https://github.com/chenhynju/w07-chain-observatory.git
-   b669411..<new>  main -> main
+   b669411..ed39b97  main -> main
+push_exit=0
 ```
 
-Post-push verification (remote ref and blob match the local commit) is appended below once the push has
-completed.
+The report file was staged as `100644` from the start this run (`git ls-files -s` printed
+`100644 43cb3fed… 0 docs/deployment/automation-2026-12-25.md`), so no mode fix-up commit was needed.
+
+Post-push verification (remote ref, blob and tree all match the local commit):
+
+```
+$ git ls-remote origin refs/heads/main
+ed39b97d6b8da23fbd226d2ebc05bcf43ee291f2	refs/heads/main
+$ git rev-parse HEAD
+ed39b97d6b8da23fbd226d2ebc05bcf43ee291f2
+
+$ gh api /repos/chenhynju/w07-chain-observatory/contents/docs/deployment/automation-2026-12-25.md \
+    --jq '[.sha,.size,.encoding]|@tsv'
+43cb3fedd4cc70607138a9ce05a2c6c62a0d7da3	15699	base64
+$ git rev-parse HEAD:docs/deployment/automation-2026-12-25.md
+43cb3fedd4cc70607138a9ce05a2c6c62a0d7da3
+
+$ gh api /repos/chenhynju/w07-chain-observatory/commits/main \
+    --jq '[.sha,.commit.message,.commit.author.date,.commit.tree.sha]|@tsv'
+ed39b97d6b8da23fbd226d2ebc05bcf43ee291f2	docs(deployment): record 2026-12-25 automation run
+	2026-12-25T00:10:00Z	e2631a62dc7b355cf7cba53adcaaab4f03bccd71
+$ git rev-parse HEAD^{tree}
+e2631a62dc7b355cf7cba53adcaaab4f03bccd71
+```
+
+The commit SHA is the same on both sides: the push went through the git transport, so no GitHub-API object
+rewriting was involved. No force push was used and no remote commit was discarded. This push is
+documentation only, so the Vercel deployment served in section 4 is unchanged by it.
+This section documents the push of `ed39b97`; the commit that adds this section is pushed immediately
+afterwards and changes only this document.
